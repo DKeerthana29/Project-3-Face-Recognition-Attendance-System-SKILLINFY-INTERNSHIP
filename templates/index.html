@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Attendance System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="background-effects">
+        <div class="blob blob1"></div>
+        <div class="blob blob2"></div>
+    </div>
+    
+    <div class="container main-menu">
+        <header>
+            <div class="logo">
+                <span class="icon">👁️</span>
+            </div>
+            <h1>Smart Attendance</h1>
+            <p>AI-Powered Face Recognition System</p>
+        </header>
+
+        <main class="cards-grid">
+            <a href="/register" class="card primary-card">
+                <div class="card-icon">👤+</div>
+                <h2>Register New User</h2>
+                <p>Add a new face to the secure database system</p>
+                <span class="arrow">→</span>
+            </a>
+
+            <a href="/attendance" class="card secondary-card">
+                <div class="card-icon">✓</div>
+                <h2>Live Attendance</h2>
+                <p>Start tracking attendance using live camera feed</p>
+                <span class="arrow">→</span>
+            </a>
+        </main>
+        
+        <footer>
+            <p>Powered by OpenCV & PyTorch &bull; Modern AI Solutions</p>
+        </footer>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/extreme.js') }}"></script>
+</body>
+</html>

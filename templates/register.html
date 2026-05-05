@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - AI Attendance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="background-effects">
+        <div class="blob blob1"></div>
+        <div class="blob blob2"></div>
+    </div>
+    
+    <div class="container container-large">
+        <div class="nav-bar">
+            <a href="/" class="back-btn">&larr; Back to Dashboard</a>
+        </div>
+
+        <div class="split-view">
+            <!-- Left Side: Registration Form -->
+            <div class="panel form-panel glass-panel">
+                <header>
+                    <h2>Register New Profile</h2>
+                    <p>Enter user details and capture a facial map.</p>
+                </header>
+
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" placeholder="John Doe" autocomplete="off">
+                </div>
+                
+                <div class="form-group">
+                    <label for="age">Age</label>
+                    <input type="number" id="age" placeholder="25" autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="text" id="phone" placeholder="+1234567890" autocomplete="off">
+                </div>
+
+                <button class="btn btn-primary" onclick="captureFace()">
+                    <span class="icon">📸</span> Capture Face & Register
+                </button>
+                
+                <div id="status-message" class="status-msg hidden"></div>
+            </div>
+
+            <!-- Right Side: Camera View -->
+            <div class="panel camera-panel glass-panel">
+                <div class="video-container">
+                    <img src="{{ url_for('video_feed') }}" class="video-stream" alt="Camera Feed">
+                    <div class="overlay-guidelines">
+                        <div class="scan-frame"></div>
+                        <p class="instruction-text">Look directly at the camera</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function captureFace() {
+            const name = document.getElementById('name').value;
+            const age = document.getElementById('age').value;
+            const phone = document.getElementById('phone').value;
+            const statusDiv = document.getElementById('status-message');
+
+            if(!name || !age || !phone) {
+                statusDiv.className = 'status-msg hidden';
+                setTimeout(() => {
+                    statusDiv.innerHTML = "⚠️ All fields are required.";
+                    statusDiv.className = 'status-msg error';
+                }, 100);
+                return;
+            }
+
+            const btn = document.querySelector('.btn-primary');
+            btn.innerHTML = '<span class="loader"></span> Processing...';
+            btn.disabled = true;
+
+            fetch('/api/capture', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ name, age, phone })
+            })
+            .then(response => response.json())
+            .then(data => {
+                statusDiv.className = 'status-msg hidden';
+                setTimeout(() => {
+                    if(data.status === 'success') {
+                        statusDiv.innerHTML = "✅ " + data.message;
+                        statusDiv.className = 'status-msg success';
+                        // clear form
+                        document.getElementById('name').value = '';
+                        document.getElementById('age').value = '';
+                        document.getElementById('phone').value = '';
+                    } else {
+                        statusDiv.innerHTML = "❌ " + data.message;
+                        statusDiv.className = 'status-msg error';
+                    }
+                    btn.innerHTML = '<span class="icon">📸</span> Capture Face & Register';
+                    btn.disabled = false;
+                }, 100);
+            })
+            .catch(err => {
+                statusDiv.innerHTML = "❌ Network Error.";
+                statusDiv.className = 'status-msg error';
+                btn.innerHTML = '<span class="icon">📸</span> Capture Face & Register';
+                btn.disabled = false;
+            });
+        }
+    </script>
+    <script src="{{ url_for('static', filename='js/extreme.js') }}"></script>
+</body>
+</html>

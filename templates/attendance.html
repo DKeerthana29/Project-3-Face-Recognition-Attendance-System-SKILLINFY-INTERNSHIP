@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Attendance - AI Attendance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+<body class="attendance-body">
+    <div class="background-effects">
+        <div class="blob blob1"></div>
+        <div class="blob blob2"></div>
+    </div>
+    
+    <div class="container container-large">
+        <div class="nav-bar flex-between">
+            <a href="/" class="back-btn">&larr; Back to Dashboard</a>
+            <button onclick="stopAttendance()" class="btn btn-danger btn-small">
+                <span class="icon">🛑</span> End Session & Process Absentees
+            </button>
+        </div>
+
+        <div class="split-view">
+            <!-- Camera View -->
+            <div class="panel camera-panel glass-panel tracking-panel">
+                <div class="tracking-header">
+                    <span class="recording-dot"></span> Live Recognition Active
+                </div>
+                <div class="video-container">
+                    <img src="{{ url_for('video_feed') }}" class="video-stream scale-stream" alt="Live Tracking Feed">
+                </div>
+            </div>
+
+            <!-- Side Panel: Stats / Logs placeholder -->
+            <div class="panel stats-panel glass-panel">
+                <header>
+                    <h2>Session Info</h2>
+                    <p>Live matching against the secure database.</p>
+                </header>
+
+                <div class="stats-box">
+                    <div class="stat-icon">🎓</div>
+                    <div class="stat-text">System is marking students as 'Present' in real-time. Unmatched faces are marked as 'Unknown'.</div>
+                </div>
+
+                <div class="stats-box info-box">
+                    <p>When you click <strong>End Session</strong>, the system will automatically log the remaining students as Absent and send an SMS report via Twilio.</p>
+                </div>
+                
+                <div id="status-message" class="status-msg hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let lastSeenName = "";
+
+        // Poll the server every 2 seconds for a new attendance log
+        setInterval(() => {
+            fetch('/api/latest_log')
+            .then(r => r.json())
+            .then(data => {
+                if(data.name && data.name !== lastSeenName) {
+                    lastSeenName = data.name;
+                    
+                    // 1. Visually update UI Log
+                    const logBox = document.querySelector('.stat-text');
+                    logBox.innerHTML = `
+                        <div style="animation: pulseScan 0.5s ease; padding: 10px; background: rgba(57,255,20,0.1); border: 1px solid var(--success-color); border-radius: 10px;">
+                            <span style="color:var(--success-color); font-weight:800; font-size:1.2rem;">✓ ATTENDANCE GRANTED</span><br>
+                            <span style="color:#fff; font-size: 1.1rem;">Welcome, ${data.name}</span> <br>
+                            <small style="color:var(--text-muted);">${data.time}</small>
+                        </div>
+                    `;
+                    
+                    // 2. Play Audio in Browser using Web Speech API
+                    const msg = new SpeechSynthesisUtterance(`Attendance granted, ${data.name}`);
+                    msg.volume = 1;
+                    msg.rate = 1;
+                    window.speechSynthesis.speak(msg);
+                }
+            })
+            .catch(err => console.log("Waiting for logs..."));
+        }, 2000);
+
+        function stopAttendance() {
+            if(!confirm("Are you sure you want to end this attendance session? Unrecognized students will be marked Absent.")) {
+                return;
+            }
+
+            const statusDiv = document.getElementById('status-message');
+            const btn = document.querySelector('.btn-danger');
+            btn.innerHTML = '<span class="loader"></span> Processing...';
+            btn.disabled = true;
+
+            fetch('/api/stop_attendance', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                statusDiv.className = 'status-msg hidden';
+                setTimeout(() => {
+                    if(data.status === 'success') {
+                        statusDiv.innerHTML = "✅ " + data.message;
+                        statusDiv.className = 'status-msg success';
+                        setTimeout(() => {
+                            window.location.href = "/";
+                        }, 3000);
+                    } else {
+                        statusDiv.innerHTML = "❌ " + data.message;
+                        statusDiv.className = 'status-msg error';
+                        btn.innerHTML = '<span class="icon">🛑</span> End Session & Process Absentees';
+                        btn.disabled = false;
+                    }
+                }, 100);
+            })
+            .catch(err => {
+                statusDiv.innerHTML = "❌ Network Error.";
+                statusDiv.className = 'status-msg error';
+                btn.innerHTML = '<span class="icon">🛑</span> End Session & Process Absentees';
+                btn.disabled = false;
+            });
+        }
+    </script>
+    <script src="{{ url_for('static', filename='js/extreme.js') }}"></script>
+</body>
+</html>
